@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Palette Explorer</title>
+<meta name="description" content="Pick three colors, name them, and export them side by side as an image.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light;--ink:#141414;--soft:#5c5c5c;--line:#dedede;--gutter:max(16px,4vw)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:17px/1.5 Gabarito,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+
+header{display:flex;flex-wrap:wrap;gap:4px 24px;align-items:baseline;justify-content:space-between;padding:18px var(--gutter)}
+h1{font-size:26px;line-height:1.1;font-weight:700}
+header p{color:var(--soft)}
+
+/* The three colors */
+#bands{display:flex;height:clamp(400px,64vh,680px);border-block:1px solid var(--line)}
+.band{flex:1;display:flex;flex-direction:column;transition:background-color .15s}
+.choose{flex:1;position:relative;display:grid;place-items:center;cursor:pointer}
+.choose input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.choose span{background:#fff;color:#000;padding:10px 20px;border-radius:24px;font-weight:500;line-height:1.3;text-align:center;box-shadow:0 0 0 1px #0002;transition:transform .15s}
+.choose:hover span{transform:scale(1.06)}
+.choose:focus-within:has(:focus-visible) span{outline:3px solid #000;outline-offset:2px}
+.fields{padding:0 clamp(8px,2vw,28px) clamp(12px,2vw,28px);display:grid;gap:10px}
+.fields label{display:block;font-size:15px;line-height:1.4}
+.fields input,.fields textarea{display:block;width:100%;height:46px;margin-top:3px;padding:10px 12px;border:0;border-radius:8px;background:#fff;color:#000;box-shadow:0 0 0 1px #0003;font-size:17px;line-height:26px;resize:none;overflow:hidden}
+.fields input{font-weight:700}
+.fields :focus-visible{outline:3px solid #000;outline-offset:0}
+.fields [aria-invalid=true]{outline:3px solid #c4001d;outline-offset:0}
+::placeholder{color:#6b6b6b;font-weight:400;opacity:1}
+
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:22px var(--gutter)}
+.btn{min-height:48px;padding:0 24px;border-radius:24px;box-shadow:inset 0 0 0 2px var(--ink);font-weight:500}
+.btn:hover{background:#ececec}
+.btn.solid{background:var(--ink);color:#fff}
+.btn.solid:hover{background:#3a3a3a}
+
+/* Examples */
+main{padding:clamp(28px,4vw,48px) var(--gutter) 64px;border-top:1px solid var(--line)}
+h2{font-size:28px;line-height:1.1}
+main p{color:var(--soft);margin-top:6px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:28px 24px;margin-top:22px}
+#undo{padding:0 10px}
+#saved{margin-bottom:52px}
+.ex{text-align:left;display:block;width:100%}
+.strip{display:flex;height:170px;border:1px solid var(--line)}
+.strip span{flex:1;padding:10px;display:flex;flex-direction:column;justify-content:flex-end;font-size:14px;line-height:1.25;overflow-wrap:anywhere}
+.strip b{font-size:15px}
+.ex strong{display:block;font-size:21px;padding-top:8px}
+.del,#undo{min-height:44px;text-decoration:underline;text-underline-offset:3px;color:var(--soft)}
+.del:hover,#undo:hover{color:var(--ink)}
+.ex:hover strong{text-decoration:underline;text-underline-offset:4px}
+
+#toast{position:fixed;z-index:3;top:16px;left:50%;transform:translate(-50%,-120px);visibility:hidden;display:flex;gap:16px;align-items:center;width:max-content;max-width:calc(100vw - 32px);background:var(--ink);color:#fff;padding:10px 20px;border-radius:24px;transition:transform .25s,visibility .25s}
+#toast.on{transform:translate(-50%,0);visibility:visible}
+[hidden]{display:none!important}
+
+@media(max-width:640px){
+  .choose span{padding:8px 12px}
+  .fields input,.fields textarea{padding:10px 8px;font-size:16px}
+  .fields textarea{height:72px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Palette Explorer</h1>
+  <p>Pick three colors, name them, and export them as an image.</p>
+</header>
+
+<section id="bands" aria-label="Your three colors"></section>
+
+<div class="bar">
+  <button class="btn solid" id="export">Export image</button>
+  <button class="btn" id="save">Save palette</button>
+  <button class="btn" id="reset">Start over</button>
+  <button id="undo" hidden>Undo</button>
+</div>
+
+<main>
+  <section id="saved" aria-labelledby="savedTitle" hidden>
+    <h2 id="savedTitle" tabindex="-1">Saved palettes</h2>
+    <p>Kept in this browser on this device. Click one to open it.</p>
+    <button class="del" id="undelete" hidden>Undo delete</button>
+    <div class="cards" id="savedList"></div>
+  </section>
+  <h2>Examples</h2>
+  <p>Click one to load it, then change anything you like.</p>
+  <div class="cards" id="examples"></div>
+</main>
+
+<div id="toast"><span id="msg" role="status"></span></div>
+
+<script>
+{
+const examples = [
+  { name: 'Warm Café', colors: [['#3D2314', 'Espresso'], ['#FEB47B', 'Apricot'], ['#FFFDD0', 'Cream']] },
+  { name: 'Summer Meadow', colors: [['#F2A600', 'Marigold'], ['#9FAF90', 'Sage'], ['#F9F6EE', 'Linen']] },
+  { name: 'Cyberpunk Glow', colors: [['#FF007F', 'Neon Pink'], ['#7B2CBF', 'Electric Purple'], ['#00F5D4', 'Cyber Teal']] }
+];
+const BLANK = ['#F4F4F4', '#E9E9E9', '#DEDEDE']; // shown until a color is chosen
+const KEY = 'palette-explorer-colors', SAVED = 'palette-explorer-saved';
+const $ = id => document.getElementById(id);
+const esc = s => s.replace(/[&<>"]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
+
+const lum = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255)
+  .map(v => v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4).reduce((s, v, i) => s + v * [.2126, .7152, .0722][i], 0);
+const inkOn = h => lum(h) > .179 ? '#000000' : '#FFFFFF';
+// Accepts ff007f, #FF007F and, once typing is finished, the short form #F0F
+function readHex(text, allowShort) {
+  let h = text.trim().replace(/^#/, '');
+  if (allowShort && /^[0-9a-f]{3}$/i.test(h)) h = h.replace(/./g, '$&$&');
+  return /^[0-9a-f]{6}$/i.test(h) ? '#' + h.toUpperCase() : null;
+}
+
+/* ---------- State: three { hex, name }, remembered in this browser ---------- */
+const empty = () => [0, 1, 2].map(() => ({ hex: '', name: '' }));
+// Checks anything read back from storage; null if it isn't a palette
+const clean = p => Array.isArray(p) && p.length === 3
+  ? p.map(c => ({ hex: readHex(String(c?.hex)) || '', name: String(c?.name || '').slice(0, 30) })) : null;
+let colors = empty();
+try { colors = clean(JSON.parse(localStorage.getItem(KEY))) || colors; } catch {}
+let before = null, removed = null; // what Undo and Undo delete bring back
+const save = () => { $('undo').hidden = true; try { localStorage.setItem(KEY, JSON.stringify(colors)); } catch {} };
+
+/* ---------- Build ---------- */
+$('bands').innerHTML = [1, 2, 3].map(n => `<div class="band">
+  <label class="choose"><input type="color" id="pick${n}" aria-label="Pick color ${n}"><span>Pick color</span></label>
+  <div class="fields">
+    <label>Hex code<input id="hex${n}" aria-label="Hex code for color ${n}" placeholder="#" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+    <label>Name<textarea id="name${n}" aria-label="Name for color ${n}" placeholder="Name it" maxlength="30" rows="1" autocomplete="off"></textarea></label>
+  </div>
+</div>`).join('');
+const strip = list => `<div class="strip">${list.map(([h, n]) => `<span style="background:${h};color:${inkOn(h)}"><b>${h}</b>${esc(n)}</span>`).join('')}</div>`;
+$('examples').innerHTML = examples.map((e, i) => `<button class="ex" data-example="${i}" aria-label="Load ${e.name}">
+  ${strip(e.colors)}
+  <strong>${e.name}</strong></button>`).join('');
+
+const bands = [...document.querySelectorAll('.band')].map(el => ({
+  el, pick: el.querySelector('[type=color]'), hex: el.querySelector('.fields input'), name: el.querySelector('textarea')
+}));
+
+function paint(i) {
+  const h = colors[i].hex || BLANK[i];
+  bands[i].el.style.background = h;
+  bands[i].el.style.color = inkOn(h);
+  bands[i].pick.value = (colors[i].hex || '#808080').toLowerCase();
+}
+function fill() { // write the whole state into the page
+  bands.forEach((b, i) => {
+    b.hex.value = colors[i].hex;
+    b.name.value = colors[i].name;
+    b.hex.removeAttribute('aria-invalid');
+    paint(i);
+  });
+}
+bands.forEach((b, i) => {
+  const set = hex => { colors[i].hex = hex; b.hex.removeAttribute('aria-invalid'); paint(i); save(); };
+  b.pick.addEventListener('input', () => { set(b.pick.value.toUpperCase()); b.hex.value = colors[i].hex; });
+  b.hex.addEventListener('input', () => { const h = readHex(b.hex.value); if (h) set(h); });
+  b.hex.addEventListener('change', () => {
+    const h = readHex(b.hex.value, true);
+    if (h) { set(h); b.hex.value = h; }
+    else if (!b.hex.value.trim()) set('');
+    else { b.hex.setAttribute('aria-invalid', 'true'); toast('That hex code isn\'t valid. Try one like #FF007F.'); }
+  });
+  b.hex.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); b.name.focus(); } });
+  b.name.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); (bands[i + 1] ? bands[i + 1].hex : $('export')).focus(); } });
+  b.name.addEventListener('input', () => {
+    if (/[\r\n]/.test(b.name.value)) b.name.value = b.name.value.replace(/[\r\n]+/g, ' ');
+    colors[i].name = b.name.value; save();
+  });
+});
+
+/* ---------- Messages ---------- */
+let timer;
+function toast(msg) {
+  $('msg').textContent = msg;
+  $('toast').classList.add('on');
+  clearTimeout(timer);
+  timer = setTimeout(() => $('toast').classList.remove('on'), 3000);
+}
+// Swaps in a whole palette. Undo stays available until the next edit.
+function replaceAll(next) {
+  before = colors;
+  colors = next;
+  fill(); save();
+  $('undo').hidden = !before.some(c => c.hex || c.name);
+}
+function open(next) {
+  replaceAll(next);
+  scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+}
+$('undo').addEventListener('click', () => { colors = before; fill(); save(); $('reset').focus({ preventScroll: true }); });
+$('reset').addEventListener('click', () => replaceAll(empty()));
+$('examples').addEventListener('click', e => {
+  const b = e.target.closest('[data-example]');
+  if (!b) return;
+  const ex = examples[b.dataset.example];
+  open(ex.colors.map(([hex, name]) => ({ hex, name })));
+});
+// True when all three colors are set; otherwise points to the one that needs work
+function ready() {
+  const wrong = bands.findIndex((b, i) => b.hex.hasAttribute('aria-invalid') || !colors[i].hex);
+  if (wrong < 0) return true;
+  bands[wrong].hex.focus();
+  toast(bands[wrong].hex.value.trim() ? `Fix the hex code for color ${wrong + 1} first.` : `Choose color ${wrong + 1} first.`);
+  return false;
+}
+
+/* ---------- Saved palettes, newest first, kept in this browser ---------- */
+function readSaved() {
+  try { return JSON.parse(localStorage.getItem(SAVED) || '[]').map(clean).filter(p => p && p.every(c => c.hex)); } catch { return []; }
+}
+function writeSaved(list) {
+  try { localStorage.setItem(SAVED, JSON.stringify(list)); }
+  catch { toast('This browser is blocking saved data. Export an image instead.'); return false; }
+  showSaved();
+  return true;
+}
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const title = p => p.map(c => c.name || c.hex).join(', ');
+let shown = [];
+function showSaved() {
+  shown = readSaved();
+  $('undelete').hidden = true;
+  $('saved').hidden = !shown.length;
+  $('savedList').innerHTML = shown.map((p, i) => `<div>
+    <button class="ex" data-open="${i}" aria-label="Open ${esc(title(p))}">${strip(p.map(c => [c.hex, c.name]))}</button>
+    <button class="del" data-del="${i}" aria-label="Delete ${esc(title(p))}">Delete</button></div>`).join('');
+}
+$('save').addEventListener('click', () => {
+  if (!ready()) return;
+  const now = colors.map(c => ({ hex: c.hex, name: c.name.trim() })), list = readSaved();
+  if (list.some(p => same(p, now))) return toast('You already saved this one.');
+  if (writeSaved([now, ...list])) toast('Saved. Find it under Saved palettes.');
+});
+$('savedList').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.open) return open(shown[b.dataset.open].map(c => ({ ...c })));
+  const gone = shown[b.dataset.del], list = readSaved(), at = list.findIndex(p => same(p, gone));
+  if (at < 0) return showSaved();
+  list.splice(at, 1);
+  if (!writeSaved(list)) return;
+  removed = { at, gone };
+  $('saved').hidden = $('undelete').hidden = false; // keep the section up so the undo can be reached
+  $('undelete').focus({ preventScroll: true });
+});
+$('undelete').addEventListener('click', () => {
+  const back = readSaved();
+  back.splice(removed.at, 0, removed.gone);
+  if (writeSaved(back)) $('savedTitle').focus({ preventScroll: true });
+});
+addEventListener('storage', e => { if (e.key === SAVED) showSaved(); }); // saved in another tab
+
+/* ---------- Export: three colors side by side, 1800 x 1200 PNG ---------- */
+$('export').addEventListener('click', async () => {
+  if (!ready()) return;
+  try {
+    const face = 'Gabarito, "Segoe UI", system-ui, sans-serif';
+    try { await Promise.all([document.fonts.load('700 72px Gabarito'), document.fonts.load('500 48px Gabarito')]); } catch {}
+    const cv = document.createElement('canvas'), g = cv.getContext('2d');
+    cv.width = 1800; cv.height = 1200;
+    colors.forEach(({ hex, name }, i) => {
+      const x = i * 600;
+      g.fillStyle = hex; g.fillRect(x, 0, 600, 1200);
+      g.fillStyle = inkOn(hex);
+      const label = name.trim();
+      if (label) {
+        let size = 64; // shrink long names to fit their band
+        do { g.font = `700 ${size}px ${face}`; } while (g.measureText(label).width > 504 && --size > 16);
+        g.fillText(label, x + 48, 1066);
+      }
+      g.font = `500 48px ${face}`;
+      g.fillText(hex, x + 48, 1136);
+    });
+    const blob = await new Promise((ok, no) => cv.toBlob(b => b ? ok(b) : no(new Error('No image')), 'image/png'));
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `palette-${colors.map(c => c.hex.slice(1).toLowerCase()).join('-')}.png`;
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    toast('Image exported. Check your downloads.');
+  } catch { toast('The image couldn\'t be made. Please try again.'); }
+});
+
+fill();
+showSaved();
+}
+</script>
+</body>
+</html>
