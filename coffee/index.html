@@ -6,8 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..800&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#1b1210);--ink:light-dark(#241512,#f7ece8);--soft:light-dark(#6a5752,#c0aaa3);--land:light-dark(#e6dedb,#3a2a26);--edge:light-dark(#fff,#1b1210);--line:light-dark(#d9cdc9,#4c3a35);--grow:light-dark(#c4122f,#f04a5e);--sell:light-dark(#1f6fb2,#3f93dc)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:dark;--bg:#101113;--ink:#fff;--soft:#b3b3b3;--land:#2f3238;--edge:#101113;--line:#303236;--grow:#f04a5e;--sell:#3f93dc}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,"Arial Narrow",Arial,sans-serif;overflow-x:clip}
 header,main,footer{max-width:1400px;margin:auto;padding-inline:max(16px,2.5vw)}
@@ -71,7 +70,7 @@ footer{padding-block:32px 48px;font-size:14px;color:var(--soft)}a{color:inherit}
 <li>78 very small routes have a dollar value but no weight. They are drawn as the thinnest line.</li>
 <li>With “Same scale for all” on, arrow thickness can be compared between countries. With it off, the biggest route in each view gets the thickest arrow.</li>
 <li>Arrows join the middle of each country. They are not the paths that ships take. Arrows between close neighbors are slimmed to fit, so zoom in to see their full width.</li></ul></section></main>
-<footer>Source: <a href="https://www.cepii.fr/CEPII/en/bdd_modele/bdd_modele_item.asp?id=37">CEPII, BACI</a>, release 202601, year 2024, product code 0901, built from UN Comtrade. Harvests: <a href="https://ourworldindata.org/grapher/coffee-bean-production">FAO, via Our World in Data</a>. Country shapes: Natural Earth.</footer>
+<footer>Source: <a href="https://www.cepii.fr/CEPII/en/bdd_modele/bdd_modele_item.asp?id=37">CEPII, BACI</a>, release 202601, year 2024, product code 0901, built from UN Comtrade. Harvests: <a href="https://ourworldindata.org/grapher/coffee-bean-production">FAO, via Our World in Data</a>. Country shapes: Natural Earth. <a href="https://github.com/eric-tagliaferre-code/eric-tagliaferre-code.github.io/tree/main/coffee#readme">How the data was made, and how to rebuild it</a>.</footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
 <script src="world.js"></script><script src="routes.js"></script>
@@ -153,7 +152,6 @@ $('country').onchange=e=>{S.c=e.target.value;if(!S.c)S.dir='both';go()};$('dir')
 $('zin').onclick=()=>C.call(zoom.scaleBy,1.7);$('zout').onclick=()=>C.call(zoom.scaleBy,1/1.7);
 $('reset').onclick=()=>{Object.assign(S,D);C.call(zoom.transform,d3.zoomIdentity);go()};
 $('more').onclick=()=>{lim+=50;list()};
-const theme=()=>{colors();draw()};new MutationObserver(theme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',theme);
 colors();go();const ro=new ResizeObserver(layout);ro.observe($('map'));
 }
 </script></body></html>
