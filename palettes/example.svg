@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 600" font-family="'Segoe UI',system-ui,sans-serif" font-size="24" role="img" aria-label="Neon Pink #FF007F, Electric Purple #7B2CBF and Cyber Teal #00F5D4, side by side">
+<path fill="#FF007F" d="M0 0h300v600H0z"/><path fill="#7B2CBF" d="M300 0h300v600H300z"/><path fill="#00F5D4" d="M600 0h300v600H600z"/>
+<g font-size="30" font-weight="700"><text x="24" y="533">Neon Pink</text><text x="324" y="533" fill="#fff">Electric Purple</text><text x="624" y="533">Cyber Teal</text></g>
+<text x="24" y="568">#FF007F</text><text x="324" y="568" fill="#fff">#7B2CBF</text><text x="624" y="568">#00F5D4</text>
+</svg>
