@@ -18,6 +18,8 @@ a { color: var(--link); text-underline-offset: .18em; }
 .project { display: grid; grid-template-columns: 1.35fr 1fr; gap: 40px; align-items: center; }
 .picture { display: block; padding: 20px; background: var(--panel); border-radius: 12px; }
 .picture svg { display: block; width: 100%; height: auto; }
+.shot { position: relative; align-self: stretch; width: 100%; aspect-ratio: 1.75; overflow: hidden; }
+.shot img { position: absolute; top: 24px; left: 50%; width: 72%; height: auto; transform: translateX(-50%); border-radius: 10px 10px 0 0; }
 circle { fill: var(--loss); } circle.win { fill: var(--win); } circle.tie { fill: var(--tie); }
 h3 { margin: 0 0 14px; font-size: clamp(1.5rem, 3vw, 2.05rem); line-height: 1.15; letter-spacing: -.02em; text-wrap: balance; }
 h3 a { color: inherit; text-decoration: none; }
