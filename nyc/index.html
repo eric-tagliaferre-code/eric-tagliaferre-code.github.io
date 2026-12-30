@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NYC Brief</title>
+<meta name="description" content="Enter a New York City ZIP code to see its weather, train delays, street closures, events, and 311 complaints.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#141414);--ink:light-dark(#111,#f4f4f1);--soft:light-dark(#5a5a5a,#b3b3ad);--line:light-dark(#dcdcd8,#3a3a38);--cab:#ffcb05;--mark:light-dark(#1a5cff,#7ea6ff);--red:light-dark(#c2210f,#ff8a78)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Inter Tight",Helvetica,Arial,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,52px) max(5vw,16px)}
+.in{max-width:1160px;margin:auto}
+h1,h2,p,ul{margin:0}h2{font-size:26px;line-height:1.1;font-weight:800;margin-bottom:4px}
+.note{color:var(--soft);font-size:14px;margin-bottom:14px}
+ul{list-style:none;padding:0}li{padding:11px 0;border-top:1px solid var(--line)}li b{display:block;font-weight:600}li span{color:var(--soft);font-size:15px;overflow-wrap:anywhere}
+a{color:inherit}.bad{color:var(--red)!important;font-weight:600}
+input{font-family:inherit;font-weight:600;font-size:16px;height:48px;padding:0 14px;border:2px solid currentColor;border-radius:6px;background:transparent;color:inherit}
+button{font:600 16px/1 "Inter Tight",Helvetica,Arial,sans-serif;height:48px;padding:0 20px;border:0;border-radius:6px;background:#111;color:#fff;cursor:pointer}
+:focus-visible{outline:3px solid #1a5cff;outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.hero{background:var(--cab);color:#111}
+.hero form{display:flex;gap:8px;align-items:end;flex-wrap:wrap}.hero label{font-size:15px;font-weight:600;display:grid;gap:5px}
+#zip{width:8.5em;font-size:22px}
+.hero h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:800;margin:26px 0 8px;max-width:20ch}
+#where{font-size:16px;max-width:65ch}
+#alerts li{border-color:#11111133;font-size:18px;font-weight:600;padding:9px 0}#alerts{margin-top:16px;max-width:760px}
+#bars{display:flex;align-items:flex-end;gap:3px;height:130px;margin-top:26px}#bars i{flex:1;background:#11111145;min-height:2px}#bars i.w{background:#111}
+#now{display:grid;gap:8px;margin-top:24px;font-size:18px;max-width:760px}#now p:empty{display:none}#ntr{display:flex;flex-wrap:wrap;gap:6px 22px}
+.ln{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 6px;border-radius:5px;color:var(--bg)!important;background:var(--ink);font-size:15px!important;font-weight:800;line-height:1;margin-right:6px;white-space:nowrap}.hero .ln{background:#111;color:#fff!important}
+#pick summary{font-size:16px;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer;width:max-content;max-width:100%;padding:8px 0}
+#pick fieldset{border:0;margin:0;padding:6px 0 4px;display:flex;flex-wrap:wrap;gap:8px}#pick legend{font-size:15px;padding:0 0 8px}
+#pick label{position:relative;display:block}#pick input{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;opacity:0;cursor:pointer}
+#pick label span{display:grid;place-items:center;min-width:44px;height:44px;padding:0 11px;border:2px solid #111;border-radius:7px;font-size:17px;font-weight:800}#pick input:checked+span{background:#111;color:#fff}#pick input:focus-visible+span{outline:3px solid #1a5cff;outline-offset:2px}
+#cap{font-size:14px;margin-top:8px}
+</style>
+<header class="band hero"><div class="in">
+<form id="f"><label for="zip">NYC ZIP code<input id="zip" inputmode="numeric" maxlength="5" autocomplete="postal-code"></label><button>Show brief</button></form>
+<div id="now"><p id="nwx"></p><p id="ntr"></p>
+<details id="pick"><summary>Change trains</summary><fieldset id="lines"><legend>Pick the lines you ride. They are remembered in this browser.</legend></fieldset></details></div>
+<h1 id="head" aria-live="polite">Loading the city's data</h1>
+<p id="where"></p><ul id="alerts"></ul>
+<div id="bars" role="img" aria-label="311 complaints per day"></div><p id="cap"></p>
+</div></header>
+<style>
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:44px clamp(28px,5vw,72px)}
+@media(max-width:680px){.grid{grid-template-columns:minmax(0,1fr)}}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:baseline}.row u{grid-column:1/-1;height:14px;text-decoration:none;display:block;position:relative;margin-block:3px}.row u i{display:block;height:100%;min-width:2px;background:var(--ink)}.row u s{position:absolute;top:-3px;bottom:-3px;width:3px;margin-left:-1px;background:var(--mark);outline:1px solid var(--bg)}#n311 s{display:inline-block;width:3px;height:13px;background:var(--mark);vertical-align:-2px;margin-right:4px}.row.up u i{background:var(--red)}
+</style>
+<main>
+<section class="band"><div class="in grid">
+<div><h2>Weather</h2><p class="note">National Weather Service forecast for the middle of your ZIP</p><ul id="swx"></ul></div>
+<div><h2>Your trains</h2><p class="note" id="ntrain">From the MTA</p><ul id="strain"></ul></div>
+<div><h2>What people are reporting</h2><p class="note" id="n311"></p><ul id="s311"></ul></div>
+<div><h2>Street closures</h2><p class="note">Next 7 days, across your community boards. Some may be outside your ZIP.</p><ul id="sclose"></ul>
+<h2 style="margin-top:44px">Happening nearby</h2><p class="note">Permitted events, next 7 days, with permit hours. Some may be private or outside your ZIP.</p><ul id="sev"></ul></div>
+</div></section>
+<footer class="band" style="border-top:1px solid var(--line)"><div class="in note">Read live from <a href="https://opendata.cityofnewyork.us">NYC Open Data</a> each time you open this page. 311 runs about a day behind. Weather comes from the <a href="https://www.weather.gov">National Weather Service</a> and train alerts were obtained from the <a href="https://www.mta.info">MTA</a> and may not be real time. This is not an emergency alert service. Your ZIP and train lines are remembered only in this browser. Your ZIP is sent only to the city's data service. The weather service gets a point near the middle of the ZIP. Your train lines are not sent anywhere.</div></footer>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const store={get(k){try{return localStorage.getItem('zipbrief.'+k)}catch{return null}},set(k,v){try{localStorage.setItem('zipbrief.'+k,v)}catch{}}};
+const API='https://data.cityofnewyork.us/resource/';
+async function q(id,p){const c=new AbortController(),t=setTimeout(()=>c.abort(),45000);
+  try{const r=await fetch(API+id+'.json?'+new URLSearchParams(p),{signal:c.signal});if(!r.ok)throw Error('City data returned '+r.status);return await r.json()}finally{clearTimeout(t)}}
+const nyNow=()=>new Date().toLocaleString('sv-SE',{timeZone:'America/New_York'}).replace(' ','T');
+const add=(d,n)=>new Date(Date.parse(d+'T00:00:00Z')+n*864e5).toISOString().slice(0,10);
+const gap=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/864e5);
+const day=d=>new Date(d.slice(0,10)+'T00:00:00Z').toLocaleDateString('en-US',{timeZone:'UTC',weekday:'short',month:'short',day:'numeric'});
+const time=s=>{let h=+s.slice(11,13),m=s.slice(14,16);return (h%12||12)+(m==='00'?'':':'+m)+(h<12?' AM':' PM')};
+const title=s=>String(s||'').replace(/\s+/g,' ').trim().toLowerCase().replace(/(^|[\s/(-])([a-z])/g,(m,a,b)=>a+b.toUpperCase()).replace(/ (Between|And|Of|The|To|At)(?= )/g,m=>m.toLowerCase());
+const item=(a,b,bad)=>`<li><b>${esc(a)}</b><span${bad?' class="bad"':''}>${esc(b)}</span></li>`;
+const none=t=>`<li><span>${esc(t)}</span></li>`;
+const plural=(n,w)=>n.toLocaleString()+' '+w+(n===1?'':'s');
+const LISTS=['swx','s311','sclose','sev'];
+let run=0,cur='',loadedAt=0,paint=null;
+
+// Subway lines people can pick: [label, MTA route ids]. The first id is what gets remembered.
+const ALL=[['1',['1']],['2',['2']],['3',['3']],['4',['4']],['5',['5']],['6',['6','6X']],['7',['7','7X']],['A',['A']],['C',['C']],['E',['E']],['B',['B']],['D',['D']],['F',['F','FX']],['M',['M']],['G',['G']],['J',['J']],['Z',['Z']],['L',['L']],['N',['N']],['Q',['Q']],['R',['R']],['W',['W']],['S 42 St',['GS']],['S Franklin',['FS']],['S Rockaway',['H']]];
+const saved=(store.get('lines')??'J,L').split(',');
+let LINES=ALL.filter(l=>saved.includes(l[1][0]));
+const T={alerts:[],bad:false,at:0,feed:null,got:0};
+// Address of our train alert server. pebble/server/connect.py fills this in. While it is empty the page asks the MTA
+// directly, which the MTA's terms do not allow for a public page, so connect the server before putting this online.
+const SERVER='https://nyc-brief-trains.etagliaferre.workers.dev';
+const MTA=SERVER?SERVER+'/subway-alerts.json':'https://api-endpoint.mta.info/Dataservice/mtagtfsfeeds/camsys%2Fsubway-alerts.json';
+async function getJSON(u,seen){for(let i=0;;i++){const c=new AbortController(),t=setTimeout(()=>c.abort(),20000);
+  try{const r=await fetch(u,{signal:c.signal,cache:'no-store'});if(!r.ok)throw Error(u+' returned '+r.status);seen?.(r);return await r.json()}catch(e){if(i)throw e}finally{clearTimeout(t)}}}
+const nyDay=d=>d.toLocaleDateString('en-US',{timeZone:'America/New_York',weekday:'short',month:'short',day:'numeric'});
+const nyTime=d=>d.toLocaleTimeString('en-US',{timeZone:'America/New_York',hour:'numeric',minute:'2-digit'}).replace(':00','');
+const stamp=d=>(nyDay(d)===nyDay(new Date())?'today':nyDay(d))+' at '+nyTime(d);
+const badge=l=>`<span class="ln">${esc(l[0])}</span>`;
+const MINOR=/boarding change|station notice|extra service|schedule|information/i;
+async function trains(){
+  T.at=Date.now();
+  try{
+    let at=Date.now();const d=await getJSON(MTA,r=>{at=1e3*(SERVER&&r.headers.get('X-Fetched-At'))||Date.now()});
+    if(!Array.isArray(d.entity))throw Error('MTA feed looks wrong');
+    T.feed=d;T.got=at;
+  }catch{T.feed=null}
+  showTrains();
+}
+function showTrains(){
+  T.alerts=[];T.bad=false;
+  if(!LINES.length){$('ntrain').textContent='From the MTA';$('ntr').textContent='No trains picked';$('strain').innerHTML=none('Pick your lines at the top of the page to see their alerts.');return paint?.()}
+  try{
+    const d=T.feed,now=Date.now()/1000,made=+d.header.timestamp;
+    if(!(now-made<21600))throw Error('MTA feed is out of date');
+    const on=[],soon=[];
+    d.entity.forEach(({alert:a})=>{
+      const lines=LINES.filter(l=>(a?.informed_entity||[]).some(i=>l[1].includes(i.route_id)));if(!lines.length)return;
+      const tr=a.header_text?.translation||[],text=(tr.find(t=>t.language==='en')||tr[0])?.text?.replace(/\[(\w+)\]/g,'$1').replace(/\s+/g,' ').trim();if(!text)return;
+      const ps=(a.active_period?.length?a.active_period:[{}]).map(p=>({s:+p.start||0,e:+p.end||Infinity})).sort((x,y)=>x.s-y.s);
+      const type=a['transit_realtime.mercury_alert']?.alert_type||'Service alert',act=ps.find(p=>p.s<=now&&now<=p.e),next=ps.find(p=>p.s>now&&p.s<=now+7*86400);
+      if(act)on.push({lines,text,type,p:act});else if(next)soon.push({lines,text,type,p:next,more:ps.filter(p=>p.s>next.s&&p.s<=now+7*86400).length});
+    });
+    soon.sort((a,b)=>a.p.s-b.p.s);const big=on.filter(x=>!MINOR.test(x.type));
+    const T_=s=>stamp(new Date(s*1000)),row=(x,when,bad)=>`<li><b>${x.lines.map(badge).join('')}${esc(x.text)}</b><span${bad?' class="bad"':''}>${esc(x.type.replace(/^Planned - /,'Planned work: ')+'. '+when)}</span></li>`;
+    const shown=on.sort((a,b)=>MINOR.test(a.type)-MINOR.test(b.type)).slice(0,10);
+    $('strain').innerHTML=(shown.map(x=>row(x,'Now'+(x.p.e<Infinity?', until '+T_(x.p.e):', since '+T_(x.p.s)),!MINOR.test(x.type))).join('')||none('No alerts on these lines right now.'))+(on.length>10?none(`${on.length-10} more right now. See mta.info for the full list.`):'')
+      +soon.slice(0,6).map(x=>row(x,`Starts ${T_(x.p.s)}${x.p.e<Infinity?', until '+(nyDay(new Date(x.p.s*1000))===nyDay(new Date(x.p.e*1000))?nyTime(new Date(x.p.e*1000)):T_(x.p.e)):''}${x.more?`. Repeats ${x.more===1?'once':x.more+' times'} more this week`:''}`)).join('');
+    $('ntrain').textContent=`From the MTA, checked at ${nyTime(new Date(T.got))}. Alerts now, then changes in the next 7 days.`;
+    const hit=l=>big.find(x=>x.lines.includes(l)),ok=LINES.filter(l=>!hit(l));
+    $('ntr').innerHTML=LINES.filter(hit).map(l=>`<span>${badge(l)}${esc(hit(l).type.replace(/^Planned - /,''))}</span>`).join('')+(ok.length?`<span>${ok.map(badge).join('')}No delays reported</span>`:'');
+    T.alerts=big.map(x=>x.text);
+  }catch{
+    T.alerts=[];T.bad=true;$('ntrain').textContent='From the MTA';
+    $('ntr').innerHTML=LINES.map(badge).join('')+"<span>Couldn't check the trains</span>";
+    $('strain').innerHTML=none("Couldn't load train alerts. Check mta.info before you leave.");
+  }
+  paint?.();
+}
+$('lines').insertAdjacentHTML('beforeend',ALL.map((l,i)=>`<label><input type="checkbox" value="${i}"${LINES.includes(l)?' checked':''}><span>${esc(l[0])}</span></label>`).join(''));
+$('lines').addEventListener('change',()=>{LINES=ALL.filter((l,i)=>$('lines').querySelector(`[value="${i}"]`).checked);store.set('lines',LINES.map(l=>l[1][0]).join(','));if(T.feed)showTrains();else trains()});
+async function weather(zip,today,live,alerts){
+  const [c]=await q('erm2-nwe9',{$select:'avg(latitude) as la,avg(longitude) as lo',$where:`incident_zip='${zip}' and latitude is not null and created_date>='${add(today,-35)}'`});
+  const at=(+c.la).toFixed(4)+','+(+c.lo).toFixed(4),W='https://api.weather.gov/';
+  const[fc,al]=await Promise.allSettled([getJSON(W+'points/'+at).then(p=>getJSON(p.properties.forecast)),getJSON(W+'alerts/active?point='+at)]);
+  if(!live())return;
+  const warn=al.status==='fulfilled'?al.value.features.map(f=>f.properties).filter(p=>p.status==='Actual'):[];
+  let html=warn.map(p=>{const e=p.ends||p.expires,u=e?'Until '+stamp(new Date(e)):'';alerts.unshift(p.event+(u?', '+u[0].toLowerCase()+u.slice(1):''));return item(p.event,[u,p.areaDesc].filter(Boolean).join('. '),true)}).join('');
+  if(al.status==='rejected')html+=none("Couldn't check for weather warnings.");
+  if(fc.status==='fulfilled'){
+    const ps=fc.value.properties.periods,hi=p=>(p.isDaytime?'high ':'low ')+p.temperature+'°',wet=p=>p.probabilityOfPrecipitation?.value;
+    $('nwx').textContent=ps.slice(0,2).map(p=>`${p.name}: ${p.shortForecast.toLowerCase()}, ${hi(p)}`).join('. ')+'.';
+    html+=ps.slice(0,6).map((p,i)=>item(`${p.name}, ${hi(p)}`,i<2?p.detailedForecast:p.shortForecast+(wet(p)?`. ${wet(p)}% chance of rain or snow`:''))).join('');
+  }else html+=none("Couldn't load the forecast. Try again in a minute.");
+  $('swx').innerHTML=html;
+  if(fc.status==='rejected'||al.status==='rejected')throw Error('weather');
+}
+
+async function load(zip,example){
+  const me=++run,live=()=>me===run,today=nyNow().slice(0,10),alerts=[],wxAlerts=[],trainsReady=trains();
+  cur=zip;loadedAt=Date.now();$('zip').value=zip;
+  $('head').textContent='Reading the city\'s data for '+zip;paint=null;$('where').textContent='';$('nwx').textContent='';if(!T.at||!T.feed)$('ntr').textContent='Checking trains';$('alerts').innerHTML='';$('bars').innerHTML='';$('cap').textContent='';$('n311').textContent='';
+  LISTS.forEach(i=>$(i).innerHTML=none('Loading'));
+  const fail=i=>e=>{if(live())$(i).innerHTML=none("Couldn't load this section. Try again in a minute.");throw e};
+  let boards,last;
+  try{
+    [boards,last]=await Promise.all([
+      q('erm2-nwe9',{$select:'borough,community_board,count(*) as n',$where:`incident_zip='${zip}' and created_date>='${add(today,-35)}'`,$group:'borough,community_board',$order:'n desc',$limit:20}),
+      q('erm2-nwe9',{$select:'max(created_date) as m',$where:`created_date>='${add(today,-14)}'`})]);
+  }catch(e){if(live()){$('head').textContent="Couldn't reach NYC Open Data";$('where').textContent='Check your connection, or try again in a few minutes.';LISTS.forEach(i=>$(i).innerHTML='')}return}
+  if(!live())return;
+  if(!boards.length||!last[0]?.m){$('head').textContent='No NYC records for '+zip;$('where').textContent='Check that it is a New York City ZIP code.';LISTS.forEach(i=>$(i).innerHTML='');return}
+  const total=boards.reduce((s,b)=>s+ +b.n,0),boro=boards[0].borough;
+  const cbs=boards.filter(b=>{const n=parseInt(b.community_board);return b.borough===boro&&n>0&&n<=18&&b.n/total>=.1}).map(b=>parseInt(b.community_board)).sort((a,b)=>a-b);
+  const end=add(last[0].m.slice(0,10),-1),wk=add(end,-6),from=add(end,-34);
+  if(!example)store.set('zip',zip);
+
+  const complaints=q('erm2-nwe9',{$select:'date_trunc_ymd(created_date) as d,complaint_type as t,count(*) as n',$where:`incident_zip='${zip}' and created_date>='${from}' and created_date<'${add(end,1)}'`,$group:'d,t',$limit:9000}).then(rows=>{
+    if(!live())return;
+    const by={},days={};
+    rows.forEach(r=>{const d=r.d.slice(0,10),t=title(r.t),n=+r.n;days[d]=(days[d]||0)+n;by[t]??={w:0,p:0};by[t][d>=wk?'w':'p']+=n});
+    const list=Object.entries(by).map(([t,o])=>{const a=o.p/4;return{t,w:o.w,a,up:o.w>=8&&o.w>=a*1.5&&o.w-a>2*Math.sqrt(Math.max(a,1))}}).sort((x,y)=>y.up-x.up||y.w-x.w).slice(0,8);
+    const mx=Math.max(1,...list.map(x=>Math.max(x.w,x.a)));
+    $('s311').innerHTML=list.map(x=>`<li class="row${x.up?' up':''}"><b>${esc(x.t)}</b><strong>${x.w.toLocaleString()} ${x.w===1?'report':'reports'}</strong><u><i style="width:${x.w/mx*100}%"></i><s style="left:${x.a/mx*100}%"></s></u><span${x.up?' class="bad"':''}>${x.up?'Unusually high. ':''}Typical week: ${Math.round(x.a).toLocaleString()}</span></li>`).join('')||none('No complaints that week.');
+    $('n311').innerHTML=`311 complaints, ${day(wk)} to ${day(end)}. <s></s>marks a typical week, averaged over the four weeks before.`;
+    list.filter(x=>x.up).slice(0,3).forEach(x=>alerts.push(`${x.t} complaints are up: ${x.w} in the latest week, against about ${Math.round(x.a)} normally`));
+    const ds=Array.from({length:35},(_,i)=>add(from,i)),m=Math.max(1,...ds.map(d=>days[d]||0));
+    $('bars').innerHTML=ds.map(d=>`<i class="${d>=wk?'w':''}" style="height:${(days[d]||0)/m*100}%" title="${day(d)}: ${days[d]||0}"></i>`).join('');
+    const w=ds.slice(28).reduce((s,d)=>s+(days[d]||0),0),a=Math.round(ds.slice(0,28).reduce((s,d)=>s+(days[d]||0),0)/4);
+    $('cap').textContent=`311 complaints per day. The latest week, in black, had ${w.toLocaleString()}. A typical recent week has ${a.toLocaleString()}.`;
+  }).catch(fail('s311'));
+
+  const events=q('tvpp-9vvx',{$select:'event_name,event_type,event_location,start_date_time,end_date_time,street_closure_type,community_board',$where:`upper(event_borough)='${boro}' and end_date_time>='${nyNow()}' and start_date_time<'${add(today,7)}' and event_type not in('Sport - Youth','Sport - Adult')`,$order:'start_date_time',$limit:5000}).then(rows=>{
+    if(!live())return;
+    const g=new Map();
+    rows.filter(r=>(r.community_board||'').split(',').some(c=>cbs.includes(parseInt(c)))).forEach(r=>{const k=r.event_name+'|'+r.event_location,o=g.get(k);const d=r.start_date_time.slice(0,10)<today?today:r.start_date_time.slice(0,10);if(o)o.days.add(d);else g.set(k,{...r,days:new Set([d])})});
+    const all=[...g.values()],loc=s=>{const p=[...new Set(String(s||'').split(',').map(x=>{const y=x.replace(/\s+/g,' ').trim(),z=y.split(': ');return z.length===2&&z[0]===z[1]?z[0]:y}).filter(Boolean))];return title(p.slice(0,2).join('; '))+(p.length>2?` and ${p.length-2} more`:'')};
+    const when=e=>{const d=[...e.days].sort();return(d[0]===today?'Today':day(d[0]))+(d.length>1?` and ${plural(d.length-1,'more day')}`:'')+(e.start_date_time.slice(0,10)<today?', under way':e.start_date_time.slice(11,16)<='00:01'&&e.end_date_time.slice(11,13)==='23'?', all day':`, ${time(e.start_date_time)} to ${time(e.end_date_time)}`)};
+    const isC=e=>e.street_closure_type&&e.street_closure_type!=='N/A';
+    const full=e=>/full/i.test(e.street_closure_type);
+    const cl=all.filter(e=>isC(e)&&!/^test event/i.test(e.event_name)).sort((a,b)=>full(b)-full(a));
+    $('sclose').innerHTML=cl.slice(0,8).map(e=>item(e.event_name,`${when(e)}. ${e.street_closure_type}. ${loc(e.event_location)}`,full(e))).join('')||none('No permitted closures found.');
+    const ev=all.filter(e=>!isC(e)&&!/clos(ed|ure)|construct|renovat|maintenance|miscellaneous|permit|staging|amplified sound|test event|^celebration$/i.test(e.event_name));
+    $('sev').innerHTML=ev.slice(0,8).map(e=>item(e.event_name,`${when(e)}. ${loc(e.event_location)}`)).join('')||none('No permitted events found.');
+    cl.filter(e=>full(e)&&[...e.days].some(d=>gap(today,d)<=1)).slice(0,2).forEach(e=>alerts.push(`Full street closure ${e.days.has(today)?'today':'tomorrow'}: ${e.event_name}`));
+  }).catch(fail('sclose')).catch(e=>{if(live())$('sev').innerHTML=none("Couldn't load this section.");throw e});
+
+  const wx=weather(zip,today,live,wxAlerts).catch(e=>{if(live()&&$('swx').textContent==='Loading')$('swx').innerHTML=none("Couldn't load the weather. Try again in a minute.");throw e});
+  const res=await Promise.allSettled([wx,trainsReady,events,complaints]);
+  if(!live())return;
+  const failed=res.some(r=>r.status==='rejected');
+  paint=()=>{const all=[...wxAlerts,...T.alerts,...alerts],bad=failed||T.bad;
+  $('head').textContent=all.length?`${plural(all.length,'thing')} worth knowing in ${zip}`:bad?`Partial brief for ${zip}`:`Nothing unusual in ${zip}`;
+  $('where').textContent=`${title(boro)}${cbs.length?', community board'+(cbs.length>1?'s ':' ')+cbs.join(', ').replace(/, (\d+)$/,' and $1'):''}. ${day(today)}.${bad?' Some sections did not load.':''}${example?' This is an example. Enter your own ZIP above.':''}`;
+  $('alerts').innerHTML=all.map(a=>`<li>${esc(a)}</li>`).join('');};
+  paint();
+}
+
+$('f').addEventListener('submit',e=>{e.preventDefault();const z=$('zip').value.trim();if(/^\d{5}$/.test(z))load(z);else{$('head').textContent='Enter a five-digit ZIP code';$('zip').focus()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden||!cur)return;if(Date.now()-loadedAt>9e5)load(cur);else if(Date.now()-T.at>12e4)trains()});
+try{Object.keys(localStorage).filter(k=>k.startsWith('zipbrief.addr.')).forEach(k=>localStorage.removeItem(k))}catch{}
+const mine=store.get('zip');load(/^\d{5}$/.test(mine||'')?mine:'10003',!mine);
+}
+</script>
+</body>
+</html>
