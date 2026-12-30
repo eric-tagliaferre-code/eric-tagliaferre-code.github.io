@@ -27,6 +27,40 @@ h3 a:hover { text-decoration: underline; text-decoration-thickness: 2px; }
 .links { display: flex; flex-wrap: wrap; gap: 8px 24px; padding-top: 6px; }
 .links a:first-child { font-weight: 650; }
 
+/* Home page: a top bar with menus, then the featured projects */
+.home header, .home main { width: min(1180px, 100% - 48px); }
+.home header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; padding-block: 22px; }
+.home h1 { margin-right: auto; font-size: 1.75rem; letter-spacing: -.03em; }
+.home button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+.menu { position: relative; display: inline-block; }
+.menu > button { display: flex; align-items: center; gap: 7px; padding: 2px 8px; border-radius: 6px; background: var(--panel); color: var(--ink); }
+.menu.open > button { background: #34383f; }
+.menu > button svg { width: 10px; fill: none; stroke: currentColor; stroke-width: 1.6; transition: transform .15s; }
+.menu.open > button svg { transform: rotate(180deg); }
+.menu ul { position: absolute; z-index: 2; top: 100%; left: 0; width: max-content; max-width: calc(100vw - 48px); margin: 0; padding: 8px; list-style: none; background: #24272c; border-radius: 10px; box-shadow: 0 12px 32px #0009; visibility: hidden; opacity: 0; transition: opacity .12s; }
+.menu.open ul { visibility: visible; opacity: 1; }
+.menu li a { display: block; font-size: 1.05rem; padding: 9px 12px; border-radius: 6px; color: var(--ink); line-height: 1.35; text-decoration: none; }
+.menu li a:hover, .menu li a:focus-visible { background: #34383f; }
+.menu li span { display: block; color: #b4b4b4; font-size: .875rem; }
+.connect { padding: 5px 12px; border-radius: 6px; font-size: .9rem; background: #0a66c2; color: #fff; font-weight: 600; text-decoration: none; }
+.connect:hover { background: #0b5cad; }
+.intro { margin: 30px 0 24px; font-size: 1.45rem; line-height: 1.7; color: var(--ink-2); }
+.slides { display: grid; overflow: hidden; touch-action: pan-y; }
+.slide { grid-area: 1 / 1; visibility: hidden; }
+.slide.on { visibility: visible; }
+.about h2 { margin-bottom: 14px; font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 700; line-height: 1.15; letter-spacing: -.02em; text-wrap: balance; }
+.about h2 a { color: inherit; text-decoration: none; }
+.about h2 a:hover { text-decoration: underline; text-decoration-thickness: 2px; }
+.home .carousel { border: 0; padding: 0 0 40px; }
+.controls { display: flex; align-items: center; gap: 4px; margin-top: 16px; }
+.controls button { display: grid; place-items: center; min-width: 40px; height: 40px; padding: 0; border-radius: 8px; color: var(--ink-2); }
+.controls button:hover { color: var(--ink); background: var(--panel); }
+.controls svg { width: 20px; fill: none; stroke: currentColor; stroke-width: 2; }
+.controls .dots { display: flex; }
+.controls .dots button { min-width: 28px; }
+.controls .dots button::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: #62666f; }
+.controls .dots [aria-current=true]::before { background: var(--ink); }
+
 .policy { max-width: 66ch; margin: 0 auto; padding-block: 56px 80px; }
 .policy h1 { font-size: clamp(2rem, 6vw, 3rem); line-height: 1.08; margin-bottom: 16px; }
 .policy h2 { margin: 36px 0 8px; font-size: 1.25rem; }
@@ -35,4 +69,10 @@ h3 a:hover { text-decoration: underline; text-decoration-thickness: 2px; }
 @media (max-width: 760px) {
   .project { grid-template-columns: 1fr; gap: 24px; }
   .picture { padding: 12px; }
+  .home header { gap: 10px 16px; }
+  .home h1 { font-size: 1.55rem; }
+  .connect span { display: none; }
+  .intro { position: relative; margin: 14px 0 18px; font-size: 1.2rem; }
+  .menu { position: static; }
+  .slide { align-content: start; }
 }

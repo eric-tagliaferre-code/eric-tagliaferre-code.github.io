@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>World coffee routes</title>
+<meta name="description" content="An interactive map of coffee traded between countries in 2024. Thicker arrows carry more metric tons.">
+<link rel="canonical" href="https://erictagliaferre.com/coffee/">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1b1210);--ink:light-dark(#241512,#f7ece8);--soft:light-dark(#6a5752,#c0aaa3);--land:light-dark(#e6dedb,#3a2a26);--edge:light-dark(#fff,#1b1210);--line:light-dark(#d9cdc9,#4c3a35);--grow:light-dark(#c4122f,#f04a5e);--sell:light-dark(#1f6fb2,#3f93dc)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,"Arial Narrow",Arial,sans-serif;overflow-x:clip}
+header,main,footer{max-width:1400px;margin:auto;padding-inline:max(16px,2.5vw)}
+header{padding-top:24px}
+h1{font-size:clamp(32px,4.6vw,52px);font-weight:800;font-stretch:80%;line-height:1.05;margin:0 0 8px;text-wrap:balance}
+h2{font-size:26px;font-weight:750;font-stretch:80%;line-height:1.1;margin:0 0 4px}
+p{margin:0;max-width:70ch}
+.tools{display:flex;flex-wrap:wrap;gap:12px;margin:18px 0 12px;align-items:end}
+label{display:grid;gap:3px;font-size:14px;color:var(--soft)}
+select,button{font:inherit;font-size:16px;min-height:44px;color:var(--ink);background:var(--bg);border:1px solid var(--soft);border-radius:6px;padding:0 12px}
+.ck{display:flex;align-items:center;gap:8px;min-height:44px;color:var(--ink);font-size:16px;cursor:pointer}.ck input{width:22px;height:22px;margin:0;accent-color:var(--grow)}
+button{cursor:pointer}button:hover,select:hover{border-color:var(--ink)}
+:focus-visible{outline:3px solid var(--sell);outline-offset:2px}
+#map{position:relative;height:clamp(340px,62vh,760px);border-block:1px solid var(--line);margin-inline:calc(-1*max(16px,2.5vw));overflow:hidden}
+canvas{width:100%;height:100%;display:block;cursor:grab;touch-action:pan-y}
+.zoom{position:absolute;right:12px;top:12px;display:grid;gap:6px}.zoom button{width:44px;padding:0;font-size:22px}
+#key{position:absolute;left:12px;bottom:10px;font-size:13px;background:color-mix(in srgb,var(--bg) 88%,transparent);padding:6px 10px;border-radius:6px;pointer-events:none}
+#key div{display:flex;align-items:center;gap:8px}#key i{display:block;width:44px;border-radius:1px}
+#tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);padding:8px 11px;border-radius:6px;font-size:14px;line-height:1.35;max-width:270px;display:none;z-index:2}
+#tip b{display:block;font-size:15px}
+#sum{font-size:18px;margin-top:14px;font-variant-numeric:tabular-nums}
+.hint{font-size:14px;color:var(--soft);margin-top:4px}
+section{margin-top:36px}
+table{width:100%;border-collapse:collapse;margin-top:12px;font-variant-numeric:tabular-nums}
+th{font-size:14px;font-weight:500;color:var(--soft);text-align:left}
+th,td{padding:7px 10px 7px 0;border-bottom:1px solid var(--line);vertical-align:middle}
+.n{text-align:right;white-space:nowrap}td.b{width:32%}td.b i{display:block;height:12px;border-radius:0 4px 4px 0;min-width:1px}
+#more{margin-top:14px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:20px 48px;margin-top:14px}h3{font-size:18px;margin:0 0 4px}
+ol{list-style:none;margin:0;padding:0}ol button{display:grid;grid-template-columns:30px minmax(0,150px) minmax(0,1fr) 84px;gap:8px;align-items:center;width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:0;text-align:left;font-variant-numeric:tabular-nums;line-height:1.2}
+ol button:hover{background:var(--land)}ol button[aria-pressed=true]{font-weight:750;background:var(--land)}ol span:first-child{color:var(--soft)}ol span:last-child{text-align:right}ol i{display:block;height:14px;min-width:1px;border-radius:0 4px 4px 0}
+ul{padding-left:20px;margin:8px 0 0;max-width:75ch}li{margin-bottom:6px}
+footer{padding-block:32px 48px;font-size:14px;color:var(--soft)}a{color:inherit}
+@media(max-width:600px){table{font-size:14px}.b{display:none}#map{height:auto;aspect-ratio:1.15}label{flex:1 1 44%}select{width:100%}}
+</style></head><body>
+<header><h1>Where the world’s coffee goes</h1>
+<p>Coffee traded between countries in 2024. Brazil exported the most, 2.85 million metric tons, more than twice as much as Vietnam in second place. Each arrow runs from seller to buyer, and thicker arrows carry more tons.</p>
+<div class="tools">
+<label for="country">Country<select id="country"><option value="">All countries</option></select></label>
+<label for="dir">Direction<select id="dir"><option value="both">Both</option><option value="out">Exports only</option><option value="in">Imports only</option></select></label>
+<label for="kind">Coffee<select id="kind"><option value="all">All coffee</option><option value="2">Unroasted</option><option value="3">Roasted</option></select></label>
+<label for="seller">Sellers<select id="seller"><option value="">All sellers</option><option value="grow">Growing countries</option><option value="sell">Resellers and roasters</option></select></label>
+<label for="show">Arrows shown<select id="show"><option value="25">Biggest 25</option><option value="100" selected>Biggest 100</option><option value="500">Biggest 500</option><option value="0">All routes</option></select></label>
+<label class="ck" for="same"><input id="same" type="checkbox">Same scale for all</label>
+<button id="reset" type="button">Reset</button></div></header>
+<main><div id="map"><canvas id="cv" role="img" aria-label="World map of coffee routes. The same routes are listed in the table below."></canvas>
+<div class="zoom"><button id="zin" type="button" aria-label="Zoom in">+</button><button id="zout" type="button" aria-label="Zoom out">−</button></div>
+<div id="key"></div><div id="tip" role="status"></div></div>
+<p id="sum">Loading the map…</p>
+<p class="hint">Click a country to see only its routes, or choose All routes to see every one. Point at an arrow for its numbers. Drag to move, and zoom with the buttons or Ctrl and scroll (two fingers on a phone).</p>
+<section><h2>Who ships and who buys the most</h2><p class="hint">Metric tons in 2024. Click a country to see its routes.</p>
+<div class="two"><div><h3>Biggest exporters</h3><ol id="rx"></ol></div><div><h3>Biggest importers</h3><ol id="rm"></ol></div></div></section>
+<section><h2 id="lt">Biggest routes</h2>
+<table><thead><tr><th>From</th><th>To</th><th class="b"></th><th class="n">Metric tons</th><th class="n">Value</th></tr></thead><tbody id="rows"></tbody></table>
+<button id="more" type="button">Show 50 more routes</button></section>
+<section><h2>What the numbers include</h2><ul>
+<li>A growing country is one whose own 2024 harvest could supply at least half of what it exported. That gives 72 countries. The United States and Malaysia grow some coffee but mostly resell it, so they count as resellers.</li>
+<li>Coffee that is imported and sold on is counted on each leg, so totals are higher than the coffee actually grown and shipped.</li>
+<li>All coffee includes unroasted, roasted and decaf beans, plus husks and coffee substitutes. Instant coffee is not included.</li>
+<li>Some small routes have unrealistic prices in the source, such as Hungary to Luxembourg. They are shown as reported.</li>
+<li>78 very small routes have a dollar value but no weight. They are drawn as the thinnest line.</li>
+<li>With “Same scale for all” on, arrow thickness can be compared between countries. With it off, the biggest route in each view gets the thickest arrow.</li>
+<li>Arrows join the middle of each country. They are not the paths that ships take. Arrows between close neighbors are slimmed to fit, so zoom in to see their full width.</li></ul></section></main>
+<footer>Source: <a href="https://www.cepii.fr/CEPII/en/bdd_modele/bdd_modele_item.asp?id=37">CEPII, BACI</a>, release 202601, year 2024, product code 0901, built from UN Comtrade. Harvests: <a href="https://ourworldindata.org/grapher/coffee-bean-production">FAO, via Our World in Data</a>. Country shapes: Natural Earth.</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
+<script src="world.js"></script><script src="routes.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),cv=$('cv'),cx=cv.getContext('2d'),tip=$('tip');
+const nf=new Intl.NumberFormat('en-US',{maximumFractionDigits:0}),n1=new Intl.NumberFormat('en-US',{maximumFractionDigits:1});
+const tons=t=>t===0?'no weight':t<.1?'under 0.1':t<100?n1.format(t):nf.format(t);
+const usd=v=>v>=1e9?'$'+(v/1e9).toFixed(2)+'B':v>=1e6?'$'+(v/1e6).toFixed(1)+'M':v>=1e3?'$'+nf.format(v/1e3)+'K':'$'+nf.format(v);
+const name=c=>COUNTRIES[c][0],G=new Set(GROWERS),type=c=>G.has(+c)?'grow':'sell';
+const D={c:'',dir:'both',kind:'all',seller:'',show:100,same:false},S={...D},maxW=()=>Math.max(8,Math.min(17,W/70));let T=d3.zoomIdentity,W=0,H=0,vis=[],all=[],lim=25,pts={},land=[],max=1,top=1,hot=null;
+const shapes=topojson.feature(WORLD,WORLD.objects.countries).features;
+const byShape={};for(const c in COUNTRIES)byShape[COUNTRIES[c][3]]=c;
+Object.keys(COUNTRIES).sort((a,b)=>name(a).localeCompare(name(b))).forEach(c=>$('country').add(new Option(name(c),c)));
+const val=r=>S.kind==='all'?r[2]+r[3]+r[4]:r[+S.kind];
+const width=t=>Math.max(W<600?.2:.35,t/max*maxW());
+const css=v=>{cv.style.color=`var(--${v})`;return getComputedStyle(cv).color};
+let col={};const colors=()=>{for(const k of['land','edge','grow','sell','ink','soft'])col[k]=css(k)};
+function layout(){const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;W=r.width;H=r.height;cv.width=W*d;cv.height=H*d;
+ const p=d3.geoNaturalEarth1().fitExtent([[6,6],[W-6,H-6]],{type:'FeatureCollection',features:shapes});
+ land=shapes.map(f=>({id:+f.id,p:new Path2D(d3.geoPath(p)(f)||'')}));
+ pts={};for(const c in COUNTRIES)pts[c]=p([COUNTRIES[c][1],COUNTRIES[c][2]]);
+ zoom.translateExtent([[0,0],[W,H]]).extent([[0,0],[W,H]]);draw();key()}
+const base=r=>(S.kind==='all'||val(r)>0)&&(!S.seller||type(r[0])===S.seller),TOP=d3.max(ROUTES,r=>r[2]+r[3]+r[4]);
+function pick(){all=ROUTES.filter(r=>{if(!base(r))return false;if(!S.c)return true;
+  return(S.dir!=='in'&&r[0]==S.c)||(S.dir!=='out'&&r[1]==S.c)}).sort((a,b)=>val(b)-val(a)||b[5]-a[5]);
+ vis=S.show?all.slice(0,S.show):all;top=Math.max(1e-9,all.length?val(all[0]):1);max=S.same?TOP:Math.max(1,top);hot=null;tip.style.display='none'}
+function geo(r){const a=T.apply(pts[r[0]]),b=T.apply(pts[r[1]]),dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1,k=.18;
+ return{a,b,m:[(a[0]+b[0])/2+dy*k,(a[1]+b[1])/2-dx*k],L}}
+function arrow(r,few){const g=geo(r),w=Math.min(width(val(r)),Math.max(1,g.L*.35)),{a,b,m}=g;
+ let ux=b[0]-m[0],uy=b[1]-m[1];const l=Math.hypot(ux,uy)||1;ux/=l;uy/=l;
+ const h=w>=.6||few?Math.min(Math.max(5,w*1.9),g.L*.5):0,e=[b[0]-ux*h,b[1]-uy*h],hw=Math.max(2.5,w*1.15);
+ cx.lineWidth=w;cx.beginPath();cx.moveTo(...a);cx.quadraticCurveTo(...m,e[0]+ux*Math.min(1,h),e[1]+uy*Math.min(1,h));cx.stroke();
+ if(h){cx.beginPath();cx.moveTo(...b);cx.lineTo(e[0]-uy*hw,e[1]+ux*hw);cx.lineTo(e[0]+uy*hw,e[1]-ux*hw);cx.fill()}}
+const paint=r=>col[type(r[0])];
+function draw(){if(!W)return;const d=devicePixelRatio||1;cx.setTransform(d,0,0,d,0,0);cx.globalAlpha=1;cx.clearRect(0,0,W,H);
+ cx.save();cx.translate(T.x,T.y);cx.scale(T.k,T.k);cx.lineWidth=.6/T.k;cx.strokeStyle=col.edge;
+ const sel=S.c?COUNTRIES[S.c][3]:-1;for(const s of land){cx.fillStyle=col.land;cx.fill(s.p);cx.stroke(s.p)}
+ const s=land.filter(s=>s.id===sel);cx.strokeStyle=col.ink;cx.lineWidth=1.4/T.k;s.forEach(s=>cx.stroke(s.p));cx.restore();
+ const few=vis.length<=300;cx.lineCap='butt';
+ for(let i=vis.length-1;i>=0;i--){const r=vis[i],w=width(val(r));cx.strokeStyle=cx.fillStyle=paint(r);cx.globalAlpha=few?.72:w<.6?(W<600?.07:.13):w<1.5?.4:.7;arrow(r,few)}
+ if(hot){cx.globalAlpha=1;cx.strokeStyle=cx.fillStyle=col.ink;arrow(hot,true)}cx.globalAlpha=1}
+function key(){const f=v=>{const e=10**Math.floor(Math.log10(v)),x=v/e;return(x>=5?5:x>=2?2:1)*e},top=f(max),L=[top,top/5];
+ const types=[['grow','From a growing country'],['sell','From a reseller or roaster']].filter(t=>!S.seller||t[0]===S.seller);
+ $('key').innerHTML=types.map(([k,t])=>`<div><i style="height:5px;background:var(--${k})"></i>${t}</div>`).join('')+(max<5?'':L.map(t=>`<div><i style="height:${width(t)}px;background:var(--soft)"></i>${tons(t)} tons</div>`).join(''))}
+function list(){const f=document.createDocumentFragment();for(const r of all.slice(0,lim)){const tr=document.createElement('tr');
+  const td=(t,c)=>{const e=document.createElement('td');e.textContent=t;if(c)e.className=c;tr.append(e);return e};
+  td(name(r[0]));td(name(r[1]));const i=document.createElement('i');i.style.cssText=`width:${val(r)/top*100}%;background:var(--${type(r[0])})`;td('','b').append(i);
+  td(tons(val(r)),'n');td(S.kind==='all'?usd(r[5]):'–','n');f.append(tr)}
+ $('rows').replaceChildren(f);$('more').hidden=lim>=all.length}
+function ranks(){const use=ROUTES.filter(base);for(const[id,i]of[['rx',0],['rm',1]]){const m=new Map();for(const r of use)m.set(r[i],(m.get(r[i])||0)+val(r));
+  const a=[...m].filter(x=>x[1]>0).sort((x,y)=>y[1]-x[1]),n=a.findIndex(x=>x[0]==S.c),rows=a.slice(0,10).map((x,k)=>[k,...x]);if(n>=10)rows.push([n,...a[n]]);
+  $(id).replaceChildren(...rows.map(([k,c,t])=>{const li=document.createElement('li'),b=document.createElement('button');b.type='button';b.setAttribute('aria-pressed',c==S.c);
+   for(const x of[k+1,name(c)]){const e=document.createElement('span');e.textContent=x;b.append(e)}const w=document.createElement('span'),bar=document.createElement('i');bar.style.cssText=`width:${t/a[0][1]*100}%;background:var(--${i?'soft':type(c)})`;w.append(bar);
+   const e=document.createElement('span');e.textContent=tons(t);b.append(w,e);b.onclick=()=>{S.c=S.c==c?'':String(c);if(!S.c)S.dir='both';go();$('map').scrollIntoView({block:'center'})};li.append(b);return li}))}}
+function text(){const t=d3.sum(all,val),v=d3.sum(all,r=>r[5]),k=S.kind==='all'?'coffee':S.kind==='2'?'unroasted coffee':'roasted coffee';let s;
+ if(!all.length)s='No routes match these choices.';
+ else if(!S.c)s=`${nf.format(all.length)} routes carried ${nf.format(t)} metric tons of ${k}${S.seller?' from '+(S.seller==='grow'?'growing countries':'resellers and roasters'):''}${S.kind==='all'?', worth '+usd(v):''}.`;
+ else{const p=[];for(const[d,i,w]of[['out',0,'exported'],['in',1,'imported']]){const x=all.filter(r=>r[i]==S.c);if(S.dir==='both'||S.dir===d)p.push(`${w} ${tons(d3.sum(x,val)).replace('no weight','0')} metric tons on ${nf.format(x.length)} routes`)}s=`${name(S.c)} ${p.join(' and ')}${S.seller?' ('+(S.seller==='grow'?'growing countries':'resellers and roasters')+' as sellers)':''}.`}
+ const cut=vis.length<all.length;$('sum').textContent=s+(cut?` The map shows the biggest ${vis.length}.`:'');$('lt').textContent=S.c?`Biggest routes for ${name(S.c)}`:'Biggest routes'}
+function go(){lim=25;$('dir').disabled=!S.c;for(const k of['dir','kind','seller'])$(k).value=S[k];$('same').checked=S.same;$('country').value=S.c;$('show').value=S.show;pick();draw();key();text();ranks();list()}
+const zoom=d3.zoom().scaleExtent([1,14]).filter(e=>e.type==='wheel'?e.ctrlKey||e.metaKey:e.type.startsWith('touch')?e.touches.length>1:!e.button)
+ .wheelDelta(e=>-e.deltaY*(e.deltaMode?.05:.002)).on('zoom',e=>{T=e.transform;tip.style.display='none';hot=null;draw()});
+const C=d3.select(cv).call(zoom).on('dblclick.zoom',null);cv.style.touchAction='pan-y';
+const near=(x,y)=>{let best=null,bs=1e9;for(const r of vis){const g=geo(r),w=width(val(r)),R=Math.max(5,w/2+2);
+  if(x<Math.min(g.a[0],g.b[0],g.m[0])-R||x>Math.max(g.a[0],g.b[0],g.m[0])+R||y<Math.min(g.a[1],g.b[1],g.m[1])-R||y>Math.max(g.a[1],g.b[1],g.m[1])+R)continue;
+  const n=Math.min(40,Math.ceil(g.L/8)+2);let px,py;for(let i=0;i<=n;i++){const t=i/n,u=1-t,X=u*u*g.a[0]+2*u*t*g.m[0]+t*t*g.b[0],Y=u*u*g.a[1]+2*u*t*g.m[1]+t*t*g.b[1];
+   if(i){const dx=X-px,dy=Y-py,q=Math.max(0,Math.min(1,((x-px)*dx+(y-py)*dy)/(dx*dx+dy*dy||1))),D=Math.hypot(x-px-q*dx,y-py-q*dy);const s=Math.max(0,D-w/2);if(D<=R&&s<bs-.01){bs=s;best=r}}px=X;py=Y}}return best};
+const at=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+const country=(x,y)=>{const[a,b]=T.invert([x,y]);cx.save();cx.setTransform(1,0,0,1,0,0);const s=land.find(s=>cx.isPointInPath(s.p,a,b));cx.restore();return s&&byShape[s.id]};
+function hover(e){if(e.buttons)return;const[x,y]=at(e),r=near(x,y),c=r?null:country(x,y);if(r!==hot){hot=r;draw()}
+ cv.style.cursor=c?'pointer':r?'default':'grab';if(!r&&!c){tip.style.display='none';return}
+ const b=document.createElement('b');b.textContent=r?`${name(r[0])} to ${name(r[1])}`:name(c);tip.replaceChildren(b,r?(val(r)?`${tons(val(r))} metric tons`:'No weight reported')+(S.kind==='all'?`, ${usd(r[5])}`:''):'Click to see its routes');
+ tip.style.display='block';const w=tip.offsetWidth,h=tip.offsetHeight;tip.style.left=Math.max(4,Math.min(W-w-4,x+14))+'px';tip.style.top=(y+h+18>H?y-h-10:y+14)+'px'}
+let raf;cv.addEventListener('pointermove',e=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>hover(e))});
+cv.addEventListener('pointerleave',()=>{cancelAnimationFrame(raf);tip.style.display='none';if(hot){hot=null;draw()}});
+cv.addEventListener('click',e=>{const c=country(...at(e));if(c){S.c=S.c===c?'':c;if(!S.c)S.dir='both';go()}});
+$('country').onchange=e=>{S.c=e.target.value;if(!S.c)S.dir='both';go()};$('dir').onchange=e=>{S.dir=e.target.value;go()};$('kind').onchange=e=>{S.kind=e.target.value;go()};$('seller').onchange=e=>{S.seller=e.target.value;go()};$('same').onchange=e=>{S.same=e.target.checked;go()};$('show').onchange=e=>{S.show=+e.target.value;go()};
+$('zin').onclick=()=>C.call(zoom.scaleBy,1.7);$('zout').onclick=()=>C.call(zoom.scaleBy,1/1.7);
+$('reset').onclick=()=>{Object.assign(S,D);C.call(zoom.transform,d3.zoomIdentity);go()};
+$('more').onclick=()=>{lim+=50;list()};
+const theme=()=>{colors();draw()};new MutationObserver(theme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',theme);
+colors();go();const ro=new ResizeObserver(layout);ro.observe($('map'));
+}
+</script></body></html>
